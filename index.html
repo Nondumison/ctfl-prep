@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0E6E6A">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CTFL Prep">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<title>CTFL v4.0 Exam Prep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: a single test-run console — exam header, chapter "suites" as rows, one question card at a time */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#E9EDF2; --ink:#15213A; --muted:#5A6478; --line:#D8DEE7;
+  --accent:#0E6E6A; --accent-ink:#FFFFFF; --accent-soft:#DDF0EE;
+  --pass:#1D7F47; --pass-soft:#E1F3E8; --fail:#B93A27; --fail-soft:#FBE7E2; --flag:#A86A12; --flag-soft:#FBF0DC;
+  --display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E131B; --surface:#161D28; --sunk:#1C2533; --ink:#E5EAF2; --muted:#9AA4B5; --line:#2A3445;
+  --accent:#43B9B0; --accent-ink:#0B1A19; --accent-soft:#163533;
+  --pass:#52C485; --pass-soft:#16301F; --fail:#F07D66; --fail-soft:#3A1C17; --flag:#E3B456; --flag-soft:#3A2C12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E131B; --surface:#161D28; --sunk:#1C2533; --ink:#E5EAF2; --muted:#9AA4B5; --line:#2A3445;
+  --accent:#43B9B0; --accent-ink:#0B1A19; --accent-soft:#163533;
+  --pass:#52C485; --pass-soft:#16301F; --fail:#F07D66; --fail-soft:#3A1C17; --flag:#E3B456; --flag-soft:#3A2C12; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:24px 56px}
+.wrap{max-width:860px; margin:0 auto; display:flex; flex-direction:column; gap:28px}
+h1,h2,h3{font-family:var(--display); text-wrap:balance; margin:0; line-height:1.2}
+h1{font-size:clamp(26px, 4.5vw, 36px); letter-spacing:-.01em}
+h2{font-size:20px}
+h3{font-size:16px}
+p{margin:0}
+.mono{font-family:var(--mono)}
+.label{font-family:var(--mono); font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
+button{font:inherit; cursor:pointer}
+button:focus-visible, summary:focus-visible, .opt:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.btn{border:1px solid var(--line); background:var(--surface); color:var(--ink); padding:10px 16px; border-radius:8px; font-weight:600; font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+
+/* header */
+.head{display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:flex-end}
+.head .sub{color:var(--muted); margin-top:6px}
+.count{font-family:var(--mono); text-align:right}
+.count strong{display:block; font-family:var(--display); font-size:34px; line-height:1; color:var(--accent); font-variant-numeric:tabular-nums}
+.facts{display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden}
+.facts div{padding:12px 14px; border-right:1px solid var(--line); min-width:0}
+.facts div:last-child{border-right:0}
+.facts b{display:block; font-family:var(--display); font-size:20px; font-variant-numeric:tabular-nums}
+.facts span{font-size:12.5px; color:var(--muted)}
+@media (max-width:560px){.facts{grid-template-columns:repeat(2, minmax(0,1fr))} .facts div:nth-child(2){border-right:0} .facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+
+/* mock card */
+.mock{display:flex; flex-wrap:wrap; gap:16px; justify-content:space-between; align-items:center; padding:20px; border-radius:12px; background:var(--accent-soft); border:1px solid var(--line)}
+.mock p{color:var(--muted); max-width:52ch; margin-top:4px}
+.toggle{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted)}
+.toggle input{accent-color:var(--accent); width:16px; height:16px}
+
+/* chapters */
+.suites{display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:var(--surface); overflow:hidden}
+.suite{display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px 16px; border-top:1px solid var(--line)}
+.suite:first-child{border-top:0}
+.suite .num{font-family:var(--mono); font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:6px; text-align:center; padding:4px 0}
+.suite .meta{font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:2px}
+.bar{height:6px; border-radius:3px; background:var(--sunk); overflow:hidden; margin-top:8px; max-width:340px}
+.bar i{display:block; height:100%; background:var(--accent); border-radius:3px}
+@media (max-width:520px){.suite{grid-template-columns:36px minmax(0,1fr)} .suite .btn{grid-column:2; justify-self:start}}
+
+.panel{border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:18px 20px}
+.history{display:flex; flex-direction:column; gap:6px; margin-top:10px; font-size:14px}
+.history div{display:flex; justify-content:space-between; gap:12px; font-variant-numeric:tabular-nums; border-top:1px dashed var(--line); padding-top:6px}
+.pill{font-family:var(--mono); font-size:12px; padding:2px 8px; border-radius:999px; font-weight:500}
+.pill.pass{background:var(--pass-soft); color:var(--pass)}
+.pill.fail{background:var(--fail-soft); color:var(--fail)}
+
+/* crib */
+details.crib{border-top:1px solid var(--line); padding:12px 0}
+details.crib:first-of-type{border-top:0}
+details.crib summary{cursor:pointer; font-weight:600; font-family:var(--display)}
+details.crib ul, details.crib ol{margin:10px 0 0; padding-left:20px; display:flex; flex-direction:column; gap:4px; color:var(--ink)}
+.formula{font-family:var(--mono); background:var(--sunk); padding:8px 12px; border-radius:6px; margin-top:8px; overflow-x:auto}
+
+/* quiz */
+.qtop{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px}
+.timer{font-family:var(--mono); font-size:20px; font-variant-numeric:tabular-nums; padding:4px 12px; border-radius:8px; background:var(--surface); border:1px solid var(--line)}
+.timer.low{color:var(--fail); border-color:var(--fail)}
+.progress{height:4px; background:var(--line); border-radius:2px; overflow:hidden}
+.progress i{display:block; height:100%; background:var(--accent)}
+.card{border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:22px; display:flex; flex-direction:column; gap:16px}
+.qtext{font-size:17px; line-height:1.5; font-weight:500}
+pre.code{font-family:var(--mono); font-size:13.5px; background:var(--sunk); border-radius:8px; padding:12px 14px; margin:0; overflow-x:auto; line-height:1.5}
+.opts{display:flex; flex-direction:column; gap:8px}
+.opt{display:grid; grid-template-columns:28px minmax(0,1fr); gap:10px; align-items:start; text-align:left; width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink)}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{font-family:var(--mono); font-size:13px; width:26px; height:26px; border-radius:6px; border:1px solid var(--line); display:grid; place-items:center; color:var(--muted)}
+.opt.sel{border-color:var(--accent); background:var(--accent-soft)}
+.opt.sel .k{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.opt.right{border-color:var(--pass); background:var(--pass-soft)}
+.opt.right .k{background:var(--pass); border-color:var(--pass); color:var(--surface)}
+.opt.wrong{border-color:var(--fail); background:var(--fail-soft)}
+.opt.wrong .k{background:var(--fail); border-color:var(--fail); color:var(--surface)}
+.opt:disabled{cursor:default}
+.why{border-left:3px solid var(--accent); background:var(--sunk); padding:12px 14px; border-radius:0 8px 8px 0; font-size:14.5px}
+.why b{font-family:var(--display)}
+.verdict{font-family:var(--mono); font-size:13px; font-weight:500}
+.verdict.ok{color:var(--pass)} .verdict.no{color:var(--fail)}
+.navgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(38px, 1fr)); gap:6px}
+.navgrid button{font-family:var(--mono); font-size:12.5px; padding:7px 0; border-radius:6px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-variant-numeric:tabular-nums}
+.navgrid button.ans{background:var(--sunk); color:var(--ink)}
+.navgrid button.cur{border-color:var(--accent); color:var(--accent); font-weight:600}
+.navgrid button.flg{box-shadow:inset 0 -3px 0 var(--flag)}
+.confirm{border:1px solid var(--flag); background:var(--flag-soft); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:10px}
+
+/* results */
+.score{display:flex; flex-wrap:wrap; gap:18px; align-items:center}
+.score .big{font-family:var(--display); font-size:52px; line-height:1; font-variant-numeric:tabular-nums}
+.bych{display:flex; flex-direction:column; gap:8px; margin-top:4px}
+.bych div{display:grid; grid-template-columns:minmax(0,1fr) 64px; gap:10px; font-size:14px; font-variant-numeric:tabular-nums}
+.rev{display:flex; flex-direction:column; gap:12px}
+.rev .item{border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--surface); display:flex; flex-direction:column; gap:8px}
+.rev .ans{font-size:14px}
+.rev .ans .bad{color:var(--fail)} .rev .ans .good{color:var(--pass)}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion: no-preference){.opt,.btn{transition:border-color .12s, background .12s}}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+const EXAM_DATE = new Date('2026-12-10T08:00:00+02:00');
+const KEY = 'ctfl-prep-v1';
+const CH = {
+  1:{name:'Fundamentals of Testing', n:8},
+  2:{name:'Testing Throughout the Software Development Lifecycle', n:6},
+  3:{name:'Static Testing', n:4},
+  4:{name:'Test Analysis and Design', n:11},
+  5:{name:'Managing the Test Activities', n:9},
+  6:{name:'Test Tools', n:2}
+};
+// Each question: o[0] is the correct answer (options are shuffled on screen).
+const Q = [
+// ---------- Chapter 1 ----------
+{id:'1.01',ch:1,q:'Which of the following is an example of a failure?',o:['During use, the invoice screen shows the wrong total','A developer misreads a requirement','The code uses ">" where ">=" was needed','A requirement for VAT rounding was left out of the specification'],why:'A failure is an event where the system does not do what it should, seen when it runs. Misreading a requirement is an error (human mistake). Wrong code and a missing requirement are defects.'},
+{id:'1.02',ch:1,q:'A team has run the same regression suite unchanged for 18 months and it now finds almost no new defects. Which testing principle describes this?',o:['Tests wear out','Defects cluster together','Exhaustive testing is impossible','Absence-of-defects fallacy'],why:'"Tests wear out" (formerly the pesticide paradox): repeating the same tests finds fewer new defects over time, so tests and test data need updating.'},
+{id:'1.03',ch:1,q:'What does the "absence-of-defects fallacy" mean?',o:['A system with very few defects can still fail to meet users\' needs','Testing can prove that a system has no defects','If no failures are found, testing was not thorough enough','Defects are absent from modules that were tested early'],why:'Verification alone is not enough. Fixing many defects does not guarantee success if the system is the wrong system for its users, so validation matters too.'},
+{id:'1.04',ch:1,q:'Which statement correctly describes the difference between testing and debugging?',o:['Testing can trigger failures; debugging finds, analyses and removes their causes','Testing removes defects; debugging finds them','Debugging is done by testers; testing is done by developers','Testing and debugging are the same activity at different test levels'],why:'Dynamic testing can trigger failures caused by defects. Debugging is a separate activity that finds, analyses and removes the causes: reproduce the failure, diagnose it (find the defect) and fix the defect. Confirmation testing then checks whether the fix resolved the problem.'},
+{id:'1.05',ch:1,q:'Which statement about quality assurance (QA) and testing is correct?',o:['QA focuses on establishing and improving processes; testing is a form of quality control','Testing is a form of quality assurance that focuses on processes','QA and testing both focus only on finding defects in the product','QA is corrective and testing is preventive'],why:'QA is process-oriented and preventive. Quality control (QC), which includes testing, is product-oriented and corrective.'},
+{id:'1.06',ch:1,q:'In which test activity are test conditions identified and prioritised from the test basis ("what to test")?',o:['Test analysis','Test design','Test implementation','Test monitoring and control'],why:'Test analysis answers "what to test" by identifying testable features and defining test conditions. Test design answers "how to test" by turning conditions into test cases.'},
+{id:'1.07',ch:1,q:'Organising test cases into test procedures, assembling test suites and building the test environment belongs to which activity?',o:['Test implementation','Test design','Test analysis','Test completion'],why:'Test implementation creates or acquires the testware needed for execution, such as test data, procedures, suites and the environment.'},
+{id:'1.08',ch:1,q:'Which task is part of test completion?',o:['Identifying lessons learned and archiving testware for reuse','Deriving test cases from test conditions','Comparing actual results with expected results','Defining the test objectives and approach'],why:'Test completion happens at milestones such as a release. It includes archiving testware, shutting down environments, the test completion report and lessons learned.'},
+{id:'1.09',ch:1,q:'Analysis shows many defects come from ambiguous requirements written under severe deadline pressure. The deadline pressure is best described as:',o:['A root cause','A failure','A defect','A false positive'],why:'A root cause is the fundamental reason a problem happens. Addressing it, for example by reducing time pressure, prevents similar defects in future.'},
+{id:'1.10',ch:5,q:'A test fails because the test database was not refreshed, but the code is correct. This result is:',o:['A false positive','A false negative','A regression','A confirmation test'],why:'A false positive reports a failure when there is no defect in the test object. A false negative misses a defect that is there.'},
+{id:'1.11',ch:1,q:'What is a key benefit of traceability between the test basis and testware?',o:['It supports assessing coverage and the impact of changes','It removes the need for test monitoring','It guarantees that all defects are found','It replaces the need for a test plan'],why:'Traceability lets you evaluate coverage, analyse the impact of changes, make audits easier and report progress in terms stakeholders understand.'},
+{id:'1.12',ch:1,q:'Which statement reflects the whole-team approach?',o:['Everyone on the team is responsible for quality','Only testers are responsible for quality','Testers work in a separate team to stay independent','Business representatives are not involved in testing'],why:'In the whole-team approach anyone with the right skills can do any task, and everyone is responsible for quality. Testers work closely with business representatives and developers.'},
+{id:'1.13',ch:1,q:'Which is a potential drawback of independent testing?',o:['Developers may lose a sense of responsibility for quality','Independent testers find fewer kinds of failures','Independent testers share the developers\' assumptions','Independent testing cannot be used at system level'],why:'Drawbacks include isolation from developers, communication problems, being seen as a bottleneck and developers feeling less responsible for quality. A benefit is that independent testers notice different kinds of failures.'},
+{id:'1.14',ch:1,q:'A tester reviews user stories before any code is written and finds three ambiguous acceptance criteria. Which principle does this best illustrate?',o:['Early testing saves time and money','Testing shows the presence, not the absence, of defects','Defects cluster together','Tests wear out'],why:'Removing defects early stops them causing defects in derived work products, which lowers the cost of quality.'},
+{id:'1.15',ch:1,q:'A medical infusion pump and a marketing landing page are tested in very different ways. Which principle applies?',o:['Testing is context dependent','Exhaustive testing is impossible','Absence-of-defects fallacy','Defects cluster together'],why:'There is no single universally applicable approach. Testing depends on context such as risk, safety and regulation.'},
+{id:'1.16',ch:1,q:'Most of the defects found in a release are in two of twenty modules. Which principle is this?',o:['Defects cluster together','Tests wear out','Testing is context dependent','Early testing saves time and money'],why:'A small number of components usually contain most of the defects (the Pareto principle). Predicted clusters are an important input to risk-based testing.'},
+// ---------- Chapter 2 ----------
+{id:'2.01',ch:2,q:'Which is a good testing practice regardless of the software development lifecycle (SDLC)?',o:['For every development activity there is a corresponding test activity','Testing starts only once coding is complete','All test levels share the same test objectives','Testers review work products only after release'],why:'Other good practices: each test level has specific objectives, test analysis and design start during the matching development activity, and testers review drafts early.'},
+{id:'2.02',ch:2,q:'Which approach writes tests first, then writes the code to satisfy them, and then refactors the tests and code?',o:['Test-driven development (TDD)','Behaviour-driven development (BDD)','Exploratory testing','Acceptance test-driven development (ATDD)'],why:'TDD directs the coding through test cases instead of extensive software design. Tests are written first, then code is written to satisfy them, and then tests and code are refactored.'},
+{id:'2.03',ch:2,q:'Which approach expresses desired behaviour in a simple natural language format such as Given/When/Then?',o:['Behaviour-driven development (BDD)','Test-driven development (TDD)','Static analysis','Checklist-based testing'],why:'BDD expresses behaviour with Given/When/Then, which stakeholders can understand and which can be turned into executable tests.'},
+{id:'2.04',ch:2,q:'Which of these is an example of shift-left?',o:['Running static analysis in the IDE and writing tests before the code','Doing all performance testing after go-live','Delaying reviews until system testing starts','Running user acceptance testing before component testing'],why:'Shift-left means testing earlier in the SDLC, for example reviewing specs from a tester\'s view, writing tests before code, using CI/CD and static analysis, and starting non-functional testing at component level.'},
+{id:'2.05',ch:2,q:'What is a benefit of DevOps for testing?',o:['Automated regression tests in the pipeline give fast feedback on code quality','It removes the need for manual testing','It means a delivery pipeline no longer has to be defined','It makes test automation free to maintain'],why:'DevOps benefits include fast feedback, shift-left through CI, automated stable environments and lower regression risk. Risks include having to set up the pipeline and the cost of keeping automation running.'},
+{id:'2.06',ch:2,q:'Testing the interface between the Datafree Portal and an external payment gateway is which test level?',o:['System integration testing','Component integration testing','Component testing','Acceptance testing'],why:'System integration testing covers interfaces between the system and other systems or external services. Component integration testing covers interfaces between components of the same system.'},
+{id:'2.07',ch:2,q:'System administrators test backup/restore and disaster recovery before go-live. This is:',o:['Operational acceptance testing','User acceptance testing','Contractual and regulatory acceptance testing','Component integration testing'],why:'Operational acceptance testing covers backup and restore, installation, disaster recovery, user management and maintenance tasks.'},
+{id:'2.08',ch:2,q:'What is the main difference between alpha and beta testing?',o:['Alpha is done at the developer\'s site; beta is done by users at their own locations','Alpha is automated; beta is manual','Alpha is done by developers only; beta by independent testers only','Alpha tests non-functional characteristics; beta tests functions'],why:'Both are forms of acceptance testing by potential or existing users. Alpha happens at the developing organisation\'s site and beta at the users\' own sites.'},
+{id:'2.09',ch:2,q:'A defect is fixed. Re-running the test that originally failed, to check the fix, is called:',o:['Confirmation testing','Regression testing','Smoke testing','Maintenance testing'],why:'Confirmation testing checks the defect was fixed. Regression testing checks that the change did not break anything else.'},
+{id:'2.10',ch:2,q:'Which is a non-functional test?',o:['Measuring search response time with 500 concurrent users','Checking that a discount is applied to orders over R1,000','Verifying that a user can reset a password','Checking that a report filters by date range'],why:'Non-functional testing checks how well the system behaves: performance efficiency, compatibility, usability, reliability, security, maintainability, portability and safety.'},
+{id:'2.11',ch:2,q:'Which is NOT a typical trigger for maintenance testing?',o:['Writing the initial requirements for a brand-new product','A planned enhancement to a live system','Migrating a system to a new platform','Retiring an application and archiving its data'],why:'Maintenance testing is triggered by changes to live systems: modifications, upgrades or migrations, and retirement.'},
+{id:'2.12',ch:2,q:'Which statement about white-box testing is correct?',o:['It can be performed at all test levels','It is only possible at component level','It is a non-functional test type','It cannot be automated'],why:'Functional, non-functional, black-box and white-box testing can all be applied at any test level, though the focus differs by level.'},
+{id:'2.13',ch:2,q:'What is the main purpose of a retrospective?',o:['To discuss what went well, what could improve and how to apply improvements','To assign blame for defects that escaped to production','To re-estimate the remaining backlog','To approve the release for production'],why:'Retrospectives usually happen at the end of an iteration or project. Their results feed improvements in later work, including testing.'},
+// ---------- Chapter 3 ----------
+{id:'3.01',ch:3,q:'What is a key difference between static and dynamic testing?',o:['Static testing finds defects directly; dynamic testing shows failures from which defects are then found','Static testing needs the code to run; dynamic testing does not','Static testing can only be done by tools','Dynamic testing can find defects in documents that cannot be run'],why:'Static testing examines work products without running them, so it finds defects directly. Dynamic testing runs the software and reveals failures, and the defects behind them are found afterwards.'},
+{id:'3.02',ch:3,q:'Which kind of defect is typically easier to find with static testing than dynamic testing?',o:['Contradictory and ambiguous requirements','A memory leak under sustained load','Slow response under peak traffic','A crash on a specific device model'],why:'Static testing is good at requirement defects, design defects, coding-standard deviations, unreachable code and security weaknesses, often before any code runs.'},
+{id:'3.03',ch:3,q:'Which work products can be examined by static testing?',o:['Requirements, source code, test plans and contracts','Only source code','Only executable work products','Only documents written by testers'],why:'Almost any work product that can be read and understood can be reviewed. Static analysis tools need a formal structure, such as code or models.'},
+{id:'3.04',ch:3,q:'In which review activity do reviewers evaluate the work product and record anomalies?',o:['Individual review','Review initiation','Fixing and reporting','Planning'],why:'In the individual review, each reviewer assesses quality and records anomalies, recommendations and questions, using techniques such as checklists or scenarios.'},
+{id:'3.05',ch:3,q:'Defining the review scope, the quality characteristics to evaluate and the exit criteria happens in:',o:['Planning','Review initiation','Communication and analysis','Individual review'],why:'The review process is: planning, review initiation, individual review, communication and analysis, then fixing and reporting.'},
+{id:'3.06',ch:3,q:'Which review role makes sure review meetings run effectively, mediates and creates a safe environment?',o:['Moderator (facilitator)','Scribe (recorder)','Review leader','Manager'],why:'The review leader has overall responsibility and organises who, when and where. The manager decides what is reviewed and provides resources. The scribe records anomalies.'},
+{id:'3.07',ch:3,q:'Who collates anomalies from reviewers and records review information such as decisions?',o:['Scribe (recorder)','Author','Moderator','Manager'],why:'The scribe (recorder) collates anomalies and records review information such as decisions and new anomalies found during the meeting.'},
+{id:'3.08',ch:3,q:'Which review type is the most formal, collects metrics to improve the process, and does not let the author act as review leader or scribe?',o:['Inspection','Walkthrough','Technical review','Informal review'],why:'An inspection follows the complete generic process and aims to find as many anomalies as possible. Metrics are collected, and the author cannot be the review leader or scribe.'},
+{id:'3.09',ch:3,q:'Which review type is led by the author and can also aim to educate reviewers and build consensus?',o:['Walkthrough','Inspection','Technical review','Informal review'],why:'Walkthroughs are led by the author. Objectives can include evaluating quality, educating reviewers, building confidence, generating ideas and reaching consensus.'},
+{id:'3.10',ch:3,q:'Which is a success factor for reviews?',o:['Splitting large work products into small parts so reviewers stay focused','Using review findings to rate individual developers\' performance','Skipping training to save time','Inviting as many people as possible to every review'],why:'Other success factors: clear objectives and exit criteria, a suitable review type, enough time to prepare, management support, training and a culture of learning.'},
+// ---------- Chapter 4 ----------
+{id:'4.01',ch:4,q:'An age field accepts whole numbers from 18 to 65 inclusive. What is the minimum number of test cases for 100% equivalence partitioning coverage (valid and invalid partitions)?',o:['3','2','4','6'],why:'There are three partitions: below 18 (invalid), 18–65 (valid) and above 65 (invalid). One value from each gives 100% EP coverage.'},
+{id:'4.02',ch:4,q:'Same age field (whole numbers 18–65). Which set of values achieves 100% 2-value boundary value analysis coverage?',o:['17, 18, 65, 66','18, 65','17, 18, 19, 64, 65, 66','0, 18, 65, 100'],why:'In 2-value BVA, each boundary is tested with its closest neighbour in the next partition: 17/18 and 65/66.'},
+{id:'4.03',ch:4,q:'Same age field (whole numbers 18–65). How many values are needed for 100% 3-value boundary value analysis coverage?',o:['6','4','3','8'],why:'In 3-value BVA, each boundary is tested along with both its neighbours: 17, 18, 19 and 64, 65, 66, giving 6 values.'},
+{id:'4.04',ch:4,q:'A shop gives no discount for 1–99 items, 5% for 100–499 and 10% for 500 or more. Which set covers every VALID partition?',o:['50, 200, 700','99, 100, 499','100, 499, 500','1, 500, 1000'],why:'One value from each of the three valid partitions is needed. The other sets each miss a partition: 99/100/499 misses 10%, 100/499/500 misses "no discount", and 1/500/1000 misses 5%.'},
+{id:'4.05',ch:4,q:'Same shop (5% band is 100–499 items). Using 2-value BVA, which values test the boundaries of the 5% partition?',o:['99, 100, 499, 500','100, 499','100, 101, 498, 499','99, 101, 498, 500'],why:'Each boundary value (100 and 499) is tested together with its closest neighbour in the adjacent partition (99 and 500).'},
+{id:'4.06',ch:4,q:'A decision table has 3 independent Boolean conditions. How many columns does the full (not collapsed) table have?',o:['8','6','3','9'],why:'A full table has 2^n columns for n Boolean conditions, so 2^3 = 8.'},
+{id:'4.07',ch:4,q:'Loan rules: if the applicant is unemployed, reject (whatever their credit). If employed with good credit, approve. If employed with bad credit, refer. How many columns does the minimized decision table have?',o:['3','4','2','8'],why:'The full table has 4 columns. The two "unemployed" columns give the same action, so they can be merged into one column with "–" (irrelevant) for credit. The minimized table has 3 columns, so 3 tests give full coverage.'},
+{id:'4.08',ch:4,q:'How is decision table coverage measured?',o:['Exercised columns ÷ total feasible columns','Exercised conditions ÷ total conditions','Exercised actions ÷ total actions','Executed statements ÷ total statements'],why:'Coverage is the number of exercised columns divided by the total number of feasible columns, as a percentage.'},
+{id:'4.09',ch:4,q:'Document workflow: Draft →submit→ Review; Review →approve→ Published; Review →reject→ Draft; Published →archive→ Archived. Every test starts in Draft. What is the minimum number of test cases for 100% valid transitions coverage?',o:['1','2','3','4'],why:'One test covers all four transitions: Draft → Review (submit) → Draft (reject) → Review (submit) → Published (approve) → Archived (archive).'},
+{id:'4.10',ch:4,q:'Which state transition coverage criterion also requires attempting invalid transitions?',o:['All transitions coverage','All states coverage','Valid transitions coverage','Branch coverage'],why:'All transitions coverage covers every valid transition and attempts every invalid one. It is the strongest of the three state transition criteria.'},
+{id:'4.11',ch:4,q:'Code under test:',code:'1  read x\n2  if x > 10 then\n3     print "high"\n4  end if\n5  print "done"',q2:'One test runs with x = 15. What coverage does it achieve?',o:['100% statement coverage, but not 100% branch coverage','100% statement coverage and 100% branch coverage','Less than 100% statement coverage and less than 100% branch coverage','Less than 100% statement coverage, but 100% branch coverage'],why:'x = 15 runs every executable statement, so statement coverage is 100%. The false outcome of the decision (x ≤ 10, jumping straight to "done") is never taken, so not all branches are exercised. v4.0 counts unconditional branches too, so the exact percentage depends on how branches are counted. Focus on whether coverage is 100% or not.'},
+{id:'4.12',ch:4,q:'Code under test:',code:'if a > 0 then\n   doX()\nelse\n   doY()\nend if\nif b > 0 then\n   doZ()\nend if',q2:'What is the minimum number of test cases for 100% branch coverage?',o:['2','1','3','4'],why:'Test 1 (a > 0, b > 0) takes both true branches. Test 2 (a ≤ 0, b ≤ 0) takes both false branches. Each decision\'s two outcomes are covered with 2 tests.'},
+{id:'4.13',ch:4,q:'Which statement about statement and branch coverage is correct?',o:['100% branch coverage guarantees 100% statement coverage','100% statement coverage guarantees 100% branch coverage','They are always equal','Neither can be measured with tools'],why:'Branch coverage subsumes statement coverage. The reverse is not true: an if with no else can reach 100% statements while missing the false branch.'},
+{id:'4.14',ch:4,q:'Which is a limitation of white-box test techniques?',o:['They cannot detect defects caused by missing functionality','They need a complete specification','They cannot be used at component level','They cannot measure coverage'],why:'White-box tests are based on the code that exists, so omissions (requirements never implemented) can go undetected. A strength is that they work even with vague specifications.'},
+{id:'4.15',ch:4,q:'A tester lists likely mistakes, such as division by zero, empty input and special characters, and designs tests to expose them. Which technique is this?',o:['Error guessing','Checklist-based testing','Equivalence partitioning','Decision table testing'],why:'Error guessing anticipates errors, defects and failures from the tester\'s knowledge. Fault attacks are a way to implement it: the tester creates or acquires a list of possible errors, defects and failures and designs tests to expose them.'},
+{id:'4.16',ch:4,q:'A tester spends 90 minutes exploring the checkout guided by a test charter, designing and running tests at the same time. This is:',o:['Session-based exploratory testing','Checklist-based testing','Error guessing','Acceptance test-driven development'],why:'Exploratory testing designs, executes and evaluates tests at the same time. In session-based testing it runs in a time-box guided by a charter, followed by a debrief.'},
+{id:'4.17',ch:4,q:'A tester uses a list of high-level items such as "all error messages are user-friendly" to guide testing. Which technique is this?',o:['Checklist-based testing','Error guessing','Exploratory testing','State transition testing'],why:'Checklist items are often phrased as questions and should be checkable separately and directly. Checklists support functional and non-functional testing. Without detailed test cases they give guidelines and some consistency. High-level checklists can give greater coverage but less repeatability.'},
+{id:'4.18',ch:4,q:'The "3 C\'s" of a user story are:',o:['Card, Conversation, Confirmation','Coverage, Criteria, Completion','Code, Commit, Confirm','Context, Collaboration, Clarity'],why:'Card: the medium describing the story. Conversation: how the software will be used. Confirmation: the acceptance criteria.'},
+{id:'4.19',ch:4,q:'In INVEST, which attribute means the team can check the story has been delivered correctly?',o:['Testable','Valuable','Estimable','Negotiable'],why:'INVEST: Independent, Negotiable, Valuable, Estimable, Small, Testable.'},
+{id:'4.20',ch:4,q:'What are the two common formats for writing acceptance criteria?',o:['Scenario-oriented (Given/When/Then) and rule-oriented (verification lists or tables)','Black-box and white-box','Formal and informal','Positive and negative'],why:'Scenario-oriented criteria use the Given/When/Then format from BDD. Rule-oriented criteria use bulleted verification lists or input–output tables.'},
+{id:'4.21',ch:4,q:'In acceptance test-driven development (ATDD), which tests are typically written first?',o:['Positive tests that confirm correct behaviour with no exceptions or errors','Negative tests with invalid inputs','Non-functional performance tests','Regression tests for older stories'],why:'In ATDD, positive tests are written first, then negative tests, then non-functional tests. Tests are written before the story is implemented.'},
+{id:'4.22',ch:4,q:'Which black-box technique best suits business rules that combine several conditions?',o:['Decision table testing','Boundary value analysis','State transition testing','Statement testing'],why:'Decision tables capture combinations of conditions and the resulting actions, and are good at exposing gaps or contradictions in rules.'},
+// ---------- Chapter 5 ----------
+{id:'5.01',ch:5,q:'Using three-point estimation: optimistic = 6 days, most likely = 9 days, pessimistic = 18 days. What is the estimate?',o:['10 days ± 2','11 days ± 2','9 days ± 3','10 days ± 12'],why:'E = (a + 4m + b) / 6 = (6 + 36 + 18) / 6 = 10. Standard deviation SD = (b − a) / 6 = 12 / 6 = 2.'},
+{id:'5.02',ch:5,q:'On past projects, development and test effort ran at a 3:2 ratio. The new project needs 600 person-days of development. Using ratio-based estimation, what is the test effort?',o:['400 person-days','900 person-days','200 person-days','300 person-days'],why:'Test effort = 600 × 2/3 = 400 person-days.'},
+{id:'5.03',ch:5,q:'Experts estimate independently, discuss big differences, then estimate again until they reach consensus. Which technique is this?',o:['Wideband Delphi','Three-point estimation','Extrapolation','Estimation based on ratios'],why:'Wideband Delphi is expert-based and iterative. Planning poker is a variant used in Agile.'},
+{id:'5.04',ch:5,q:'Which is an entry criterion?',o:['The test environment is ready and the smoke test has passed','The planned coverage has been achieved','Defect density is below the agreed threshold','The test completion report has been approved'],why:'Entry criteria are preconditions for starting, such as available resources, testware and an initial quality level. The other options are exit criteria. In Agile, entry and exit criteria correspond to Definition of Ready and Definition of Done.'},
+{id:'5.05',ch:5,q:'Which is typically an exit criterion?',o:['Planned coverage achieved and no open high-severity defects','Test environment available','Testable requirements available','Test team staffed'],why:'Exit criteria define what must be achieved to declare an activity complete, such as coverage, defect counts or residual risk.'},
+{id:'5.06',ch:5,q:'Which is NOT typically part of a test plan?',o:['Root-cause analysis of each individual defect','Test approach and test levels','Budget and schedule','Risk register'],why:'A test plan covers context, assumptions and constraints, stakeholders, communication, a risk register, the test approach, and budget and schedule. Defect analysis belongs to defect management and debugging.'},
+{id:'5.07',ch:5,q:'Priorities (1 = highest): TC1 = 2, TC2 = 1, TC3 = 3, TC4 = 3. TC2 depends on TC3 having run first. In what order should they run?',o:['TC3, TC2, TC1, TC4','TC2, TC3, TC1, TC4','TC2, TC1, TC3, TC4','TC1, TC2, TC3, TC4'],why:'Run the highest priority first, but if it depends on a lower-priority test, that test runs first. So TC3 then TC2, then TC1 (priority 2), then TC4 (priority 3).'},
+{id:'5.08',ch:5,q:'What does the test pyramid show?',o:['Lower layers have many small, fast, isolated tests; higher layers have fewer, slower, broader tests','All test levels should have the same number of tests','UI tests should make up most of the suite','Manual tests sit at the bottom'],why:'The pyramid shows that tests vary in granularity. Lots of fast unit and component tests sit at the bottom, and fewer end-to-end tests at the top.'},
+{id:'5.09',ch:5,q:'Usability testing, exploratory testing and user acceptance testing belong to which testing quadrant?',o:['Q3: business-facing, critique the product','Q1: technology-facing, support the team','Q2: business-facing, support the team','Q4: technology-facing, critique the product'],why:'Q1 covers component tests, Q2 functional and story tests, Q3 exploratory, usability and UAT, and Q4 smoke tests and non-functional tests (except usability).'},
+{id:'5.10',ch:5,q:'Component and component integration tests, automated and run in CI, belong to which quadrant?',o:['Q1: technology-facing, support the team','Q2: business-facing, support the team','Q3: business-facing, critique the product','Q4: technology-facing, critique the product'],why:'Q1 is technology-facing tests that support the team. They are usually automated and part of continuous integration.'},
+{id:'5.11',ch:5,q:'How is the risk level usually determined?',o:['From the likelihood and impact of the risk','From the number of test cases','From the size of the test team','From the number of defects found last release'],why:'Risk level is a combination of risk likelihood and risk impact. Quantitative analysis often multiplies them, and qualitative analysis uses a risk matrix.'},
+{id:'5.12',ch:5,q:'Which is a project risk rather than a product risk?',o:['A third-party supplier delivers a component two weeks late','The tax calculation may be inaccurate','Pages may load too slowly under load','Users may find the navigation confusing'],why:'Project risks affect managing and controlling the project: organisational, people, technical and supplier issues. Product risks relate to the quality of the product itself.'},
+{id:'5.13',ch:5,q:'A company buys insurance to cover the financial impact of a possible outage. Which risk response is this?',o:['Risk transfer','Risk mitigation by testing','Risk acceptance','Contingency plan'],why:'Risk control responses include mitigation by testing, acceptance, transfer and contingency plans. Insurance moves the impact to a third party.'},
+{id:'5.14',ch:5,q:'How can product risk analysis influence testing?',o:['It shapes the scope and thoroughness of testing, the techniques used and test prioritisation','It decides which developer fixes each defect','It removes the need for exit criteria','It only affects the release date'],why:'Risk analysis drives scope, test levels and types, techniques, coverage, effort estimates and prioritisation, so the highest risks are tested first and most thoroughly.'},
+{id:'5.15',ch:5,q:'Which is a test progress metric?',o:['Number of test cases executed versus planned','Number of developers on the project','Lines of code written per day','Number of meetings held'],why:'Common metrics cover project progress, test progress (executed vs planned, passed/failed), product quality, defects, risk, coverage and cost.'},
+{id:'5.16',ch:5,q:'How does a test completion report differ from a test progress report?',o:['The completion report is produced at the end and summarises results, deviations and lessons learned','The completion report is produced daily','The progress report is produced only after release','They contain exactly the same information'],why:'Progress reports are produced regularly during testing to support control. The completion report is written when a test activity, level or project ends, using the progress reports.'},
+{id:'5.17',ch:5,q:'What ensures test results can be traced to the exact versions of the test object and testware used?',o:['Configuration management','Risk management','Defect management','Test estimation'],why:'Configuration management identifies, version-controls and tracks changes to test items and testware, and keeps the links between them.'},
+{id:'5.18',ch:5,q:'What is most important in a defect report so a developer can reproduce the problem?',o:['Steps to reproduce, with expected and actual results','The name of the developer likely responsible','The tester\'s opinion of the developer\'s code quality','The total number of tests run that day'],why:'A defect report includes an ID, title, date, author, test object and environment, context, reproduction steps, expected and actual results, severity, priority and status.'},
+{id:'5.19',ch:5,q:'The company name is misspelt on the homepage the day before a big launch. How would you classify severity and priority?',o:['Low severity, high priority','High severity, high priority','High severity, low priority','Low severity, low priority'],why:'Severity is the degree of impact of the defect on stakeholders\' interests or requirements, which is small for a typo because nothing stops working. Priority is how urgently it must be fixed, which is high because of the launch and reputation.'},
+// ---------- Chapter 6 ----------
+{id:'6.01',ch:6,q:'Which is a benefit of test automation?',o:['Less repetitive manual work and more consistent test runs','Automation never needs maintenance','Automation removes the need for test analysis','Tools always pay back their cost in the first sprint'],why:'Benefits include saving time on repetitive work, better consistency and repeatability, objective measures such as coverage, and faster feedback.'},
+{id:'6.02',ch:6,q:'Which is a risk of test automation?',o:['Underestimating the effort to maintain test scripts','Getting results too quickly','Having too much coverage information','Making tests too repeatable'],why:'Risks include unrealistic expectations, underestimating time, cost and maintenance, over-reliance on tools, dependence on a vendor or abandoned open-source project, and platform incompatibility.'},
+{id:'6.03',ch:6,q:'A tool tracks requirements, test cases, results and defects, with traceability between them. Which category is it?',o:['Test management tool','Static testing tool','Non-functional testing tool','Test design tool'],why:'Management tools make the test process and SDLC more efficient by managing requirements, tests, defects and configuration.'},
+{id:'6.04',ch:6,q:'A tool flags coding-standard violations and unreachable code without running the program. Which category is it?',o:['Static testing tool','Test execution tool','Performance testing tool','Collaboration tool'],why:'Static testing tools support reviews and static analysis, which examine work products without running them.'},
+{id:'6.05',ch:6,q:'Which tool category includes build automation and CI/CD tools?',o:['DevOps tools','Test design and implementation tools','Non-functional testing tools','Static testing tools'],why:'DevOps tools support the delivery pipeline, workflow tracking, automated builds and CI/CD.'},
+{id:'6.06',ch:6,q:'Tools that run tests automatically and measure code coverage belong to which category?',o:['Test execution and coverage tools','Management tools','Static testing tools','Collaboration tools'],why:'Test execution and coverage tools run tests automatically and measure coverage.'}
+];
+const BY_ID = Object.fromEntries(Q.map(q=>[q.id,q]));
+
+let store = load();
+let quiz = null;
+let view = 'home';
+let timerHandle = null;
+let confirming = false;
+let extraTime = false;
+try{ extraTime = localStorage.getItem(KEY+'-extra')==='1' }catch(e){}
+
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.q) return s }catch(e){} return {q:{}, mocks:[]} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)) }catch(e){} }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]} return a }
+function record(id, ok){ const r = store.q[id] || {seen:0, right:0}; r.seen++; if(ok) r.right++; r.last = ok?1:0; store.q[id]=r; save() }
+function daysLeft(){ const ms = EXAM_DATE - new Date(); return Math.max(0, Math.ceil(ms/86400000)) }
+function fmt(sec){ const m=Math.floor(sec/60), s=sec%60; return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0') }
+const app = document.getElementById('app');
+
+function chStats(ch){
+  const qs = Q.filter(q=>q.ch==ch); let seen=0, last=0;
+  qs.forEach(q=>{ const r=store.q[q.id]; if(r){ seen++; if(r.last) last++ } });
+  return {total:qs.length, seen, last};
+}
+function mistakes(){ return Q.filter(q=>store.q[q.id] && store.q[q.id].last===0) }
+
+function start(mode, list, title){
+  stopTimer(); confirming=false;
+  quiz = {mode, title, items:list.map(q=>({id:q.id, order:shuffle([0,1,2,3])})), i:0, picks:{}, checked:{}, flags:{},
+    dur: mode==='mock' ? (extraTime?75:60)*60 : 0, started: Date.now(), done:false};
+  view='quiz'; render(); window.scrollTo(0,0);
+  if(mode==='mock') startTimer();
+}
+function startChapter(ch){ start('practice', shuffle(Q.filter(q=>q.ch==ch)), 'Chapter '+ch+' · '+CH[ch].name) }
+function startMixed(){ start('practice', shuffle(Q).slice(0,20), 'Mixed practice · 20 questions') }
+function startMistakes(){ const m = mistakes(); if(m.length) start('practice', shuffle(m), 'Redo mistakes · '+m.length+' questions') }
+function startMock(){
+  let list=[]; Object.keys(CH).forEach(c=>{ list = list.concat(shuffle(Q.filter(q=>q.ch==c)).slice(0, CH[c].n)) });
+  start('mock', list, 'Mock exam · 40 questions');
+}
+
+function remaining(){ return Math.max(0, quiz.dur - Math.floor((Date.now()-quiz.started)/1000)) }
+function startTimer(){ timerHandle = setInterval(()=>{ if(!quiz || quiz.done){stopTimer();return} const r=remaining(); const el=document.getElementById('timer'); if(el){ el.textContent=fmt(r); el.classList.toggle('low', r<300) } if(r<=0) finish() }, 1000) }
+function stopTimer(){ if(timerHandle){ clearInterval(timerHandle); timerHandle=null } }
+
+function pick(k){
+  if(!quiz || quiz.done) return;
+  if(quiz.mode!=='mock' && quiz.checked[quiz.i]) return;
+  quiz.picks[quiz.i]=k; render();
+}
+function check(){
+  const i=quiz.i; if(quiz.picks[i]===undefined || quiz.checked[i]) return;
+  quiz.checked[i]=true; const it=quiz.items[i];
+  record(it.id, it.order[quiz.picks[i]]===0); render();
+}
+function go(n){ quiz.i = Math.min(quiz.items.length-1, Math.max(0, n)); confirming=false; render() }
+function finish(){
+  stopTimer(); quiz.done=true; confirming=false;
+  if(quiz.mode==='mock'){
+    const byCh={}; let score=0;
+    quiz.items.forEach((it,i)=>{ const ok = quiz.picks[i]!==undefined && it.order[quiz.picks[i]]===0; if(ok) score++;
+      const c=BY_ID[it.id].ch; byCh[c]=byCh[c]||[0,0]; byCh[c][1]++; if(ok) byCh[c][0]++; record(it.id, ok) });
+    store.mocks.unshift({date:new Date().toISOString(), score, byCh, mins: Math.round((Date.now()-quiz.started)/60000)});
+    store.mocks = store.mocks.slice(0,10); save();
+  }
+  view='result'; render(); window.scrollTo(0,0);
+}
+function home(){ stopTimer(); quiz=null; view='home'; render(); window.scrollTo(0,0) }
+
+function render(){ app.innerHTML = view==='home' ? homeHTML() : view==='quiz' ? quizHTML() : resultHTML() }
+
+function homeHTML(){
+  const d = daysLeft(); const m = mistakes().length;
+  const rows = Object.keys(CH).map(c=>{ const s=chStats(c); const pct=Math.round(s.seen/s.total*100);
+    return `<div class="suite"><div class="num">FL-${c}</div><div style="min-width:0"><h3>${esc(CH[c].name)}</h3>
+      <div class="meta"><span>${CH[c].n} of 40 exam questions</span><span>${s.seen}/${s.total} attempted</span>${s.seen?`<span>${s.last} correct last try</span>`:''}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div></div>
+      <button class="btn" data-act="ch" data-ch="${c}">Practise</button></div>` }).join('');
+  const hist = store.mocks.length ? `<div class="history">${store.mocks.map(x=>{ const pass=x.score>=26; const dt=new Date(x.date);
+      return `<div><span class="mono">${dt.toLocaleDateString('en-ZA',{day:'numeric',month:'short'})} ${dt.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})}</span><span>${x.score}/40 · ${x.mins} min <span class="pill ${pass?'pass':'fail'}">${pass?'PASS':'FAIL'}</span></span></div>` }).join('')}</div>`
+    : `<p class="muted" style="margin-top:6px">No mock exams yet. Your scores will be listed here.</p>`;
+  return `
+  <header class="head">
+    <div><div class="label">ISTQB® Foundation Level · Syllabus v4.0</div><h1>CTFL v4.0 Exam Prep</h1>
+      <p class="sub">Practice questions by syllabus chapter, a timed mock exam and a crib sheet.</p></div>
+    <div class="count"><strong>${d}</strong><span class="label">${d===1?'day':'days'} to 10 Dec</span></div>
+  </header>
+  <section class="facts" aria-label="Exam format">
+    <div><b>40</b><span>multiple-choice questions</span></div>
+    <div><b>60 min</b><span>75 min with non-native English extra time</span></div>
+    <div><b>26 / 40</b><span>pass mark (65%)</span></div>
+    <div><b>1 mark</b><span>per question, no negative marking</span></div>
+  </section>
+  <section class="mock">
+    <div><h2>Mock exam</h2><p>40 questions weighted like the real exam (8 · 6 · 4 · 11 · 9 · 2 by chapter). Timed, with no feedback until you submit.</p>
+      <label class="toggle" style="margin-top:10px"><input type="checkbox" id="extra" ${extraTime?'checked':''}> Use 75 minutes (extra time)</label></div>
+    <button class="btn primary" data-act="mock">Start mock exam</button>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px">
+    <div class="row" style="justify-content:space-between"><h2>Practise by chapter</h2>
+      <div class="row"><button class="btn ghost" data-act="mixed">Mixed 20</button><button class="btn ghost" data-act="mistakes" ${m?'':'disabled'}>Redo mistakes${m?` (${m})`:''}</button></div></div>
+    <div class="suites">${rows}</div>
+    <p class="muted" style="font-size:13px">Practice mode shows the answer and explanation after each question. ${Q.length} original practice questions, checked against the official v4.0.1 syllabus. For real exam-style wording, also do the official ISTQB sample exams A–D.</p>
+  </section>
+  <section class="panel"><h2>Mock exam history</h2>${hist}</section>
+  <section class="panel"><h2>Crib sheet</h2>
+    <details class="crib"><summary>7 testing principles</summary><ol>
+      <li>Testing shows the presence, not the absence, of defects</li><li>Exhaustive testing is impossible</li><li>Early testing saves time and money</li>
+      <li>Defects cluster together</li><li>Tests wear out</li><li>Testing is context dependent</li><li>Absence-of-defects fallacy</li></ol></details>
+    <details class="crib"><summary>Test activities, in order</summary><ol>
+      <li>Planning</li><li>Monitoring and control</li><li>Analysis: what to test (test conditions)</li><li>Design: how to test (test cases, coverage items)</li>
+      <li>Implementation: testware for execution (procedures, suites, data, environment)</li><li>Execution</li><li>Completion</li></ol></details>
+    <details class="crib"><summary>Error → defect → failure</summary><ul>
+      <li><b>Error (mistake):</b> a human action that produces a wrong result</li><li><b>Defect (fault, bug):</b> a flaw in a work product</li>
+      <li><b>Failure:</b> the system doing something wrong when it runs</li><li><b>Root cause:</b> the fundamental reason a problem happens</li></ul></details>
+    <details class="crib"><summary>Review process, roles and types</summary><ul>
+      <li><b>Process:</b> planning → review initiation → individual review → communication and analysis → fixing and reporting</li>
+      <li><b>Roles:</b> manager, author, moderator (facilitator), scribe (recorder), reviewer, review leader</li>
+      <li><b>Types, least to most formal:</b> informal review → walkthrough (author leads) → technical review (moderator leads) → inspection (metrics collected; the author cannot be review leader or scribe)</li></ul></details>
+    <details class="crib"><summary>Test techniques at a glance</summary><ul>
+      <li><b>Black-box:</b> equivalence partitioning, boundary value analysis (2-value: boundary + 1 neighbour; 3-value: boundary + both neighbours), decision tables (full table: 2ⁿ columns for n Boolean conditions; can be minimized by merging columns), state transitions (all states / valid transitions / all transitions)</li>
+      <li><b>White-box:</b> statement and branch coverage. 100% branch coverage guarantees 100% statement coverage, but not the other way round</li>
+      <li><b>Experience-based:</b> error guessing, exploratory testing (charter, time-box), checklist-based testing</li>
+      <li><b>Collaboration-based:</b> user stories (Card, Conversation, Confirmation; INVEST), acceptance criteria, ATDD</li></ul></details>
+    <details class="crib"><summary>Estimation formulas</summary>
+      <div class="formula">E = (a + 4m + b) / 6 &nbsp;&nbsp; SD = (b − a) / 6</div>
+      <ul><li>a = optimistic, m = most likely, b = pessimistic</li><li>Other techniques: ratios, extrapolation, Wideband Delphi / planning poker</li></ul></details>
+    <details class="crib"><summary>Testing quadrants</summary><ul>
+      <li><b>Q1 (technology-facing, support the team):</b> component and component integration tests</li>
+      <li><b>Q2 (business-facing, support the team):</b> functional tests, examples, user story tests, prototypes, API tests</li>
+      <li><b>Q3 (business-facing, critique the product):</b> exploratory, usability, user acceptance testing</li>
+      <li><b>Q4 (technology-facing, critique the product):</b> smoke tests, non-functional tests except usability</li></ul></details>
+    <details class="crib"><summary>Risk and defects</summary><ul>
+      <li><b>Risk level</b> = likelihood and impact combined (quantitative: likelihood × impact; qualitative: risk matrix)</li><li><b>Project risk:</b> affects the project (people, suppliers, delays). <b>Product risk:</b> affects product quality</li>
+      <li><b>Responses:</b> mitigation by testing, acceptance, transfer, contingency plan</li>
+      <li><b>Severity</b> = degree of impact on stakeholders' interests or requirements. <b>Priority</b> = urgency to fix</li></ul></details>
+  </section>`;
+}
+
+function quizHTML(){
+  const it = quiz.items[quiz.i], q = BY_ID[it.id], n = quiz.items.length, mock = quiz.mode==='mock';
+  const checked = !!quiz.checked[quiz.i], pickIdx = quiz.picks[quiz.i];
+  const correctPos = it.order.indexOf(0);
+  const opts = it.order.map((oi,pos)=>{
+    let cls='opt'; if(pickIdx===pos) cls+=' sel';
+    if(checked){ if(pos===correctPos) cls='opt right'; else if(pickIdx===pos) cls='opt wrong' }
+    return `<button class="${cls}" data-act="pick" data-k="${pos}" ${checked?'disabled':''}><span class="k">${'ABCD'[pos]}</span><span>${esc(q.o[oi])}</span></button>` }).join('');
+  const answered = Object.keys(quiz.picks).length;
+  const isLast = quiz.i===n-1;
+  let actions;
+  if(mock){
+    actions = `<button class="btn" data-act="prev" ${quiz.i===0?'disabled':''}>Previous</button>
+      <button class="btn ghost" data-act="flag">${quiz.flags[quiz.i]?'Unflag':'Flag for review'}</button>
+      ${isLast?`<button class="btn primary" data-act="submit">Submit exam</button>`:`<button class="btn primary" data-act="next">Next</button>`}`;
+  } else {
+    actions = !checked ? `<button class="btn primary" data-act="check" ${pickIdx===undefined?'disabled':''}>Check answer</button>`
+      : isLast ? `<button class="btn primary" data-act="finish">See results</button>` : `<button class="btn primary" data-act="next">Next question</button>`;
+  }
+  const feedback = (!mock && checked) ? `<div class="verdict ${pickIdx===correctPos?'ok':'no'}">${pickIdx===correctPos?'✓ Correct':'✕ Incorrect: the answer is '+'ABCD'[correctPos]}</div>
+    <div class="why"><b>Why:</b> ${esc(q.why)}</div>` : '';
+  const unanswered = n - answered, flagged = Object.values(quiz.flags).filter(Boolean).length;
+  const confirmBox = confirming ? `<div class="confirm"><p><b>Submit the exam?</b> ${unanswered?`${unanswered} question${unanswered>1?'s are':' is'} unanswered. `:''}${flagged?`${flagged} flagged. `:''}You can't change answers after submitting.</p>
+    <div class="row"><button class="btn primary" data-act="confirm">Submit now</button><button class="btn" data-act="cancel">Keep going</button></div></div>` : '';
+  const nav = mock ? `<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="label">${answered}/${n} answered · ${flagged} flagged</span>
+      <button class="btn" data-act="submit">Submit exam</button></div>
+    <div class="navgrid">${quiz.items.map((_,i)=>`<button data-act="goto" data-i="${i}" class="${quiz.picks[i]!==undefined?'ans':''} ${i===quiz.i?'cur':''} ${quiz.flags[i]?'flg':''}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</div></div>` : '';
+  return `
+  <div class="qtop"><div><div class="label">${esc(quiz.title)}</div><h2 style="margin-top:4px">Question ${quiz.i+1} of ${n}</h2></div>
+    <div class="row">${mock?`<span class="timer ${remaining()<300?'low':''}" id="timer" aria-label="Time remaining">${fmt(remaining())}</span>`:''}<button class="btn ghost" data-act="home">${mock?'Quit':'Back'}</button></div></div>
+  <div class="progress"><i style="width:${((mock?answered:quiz.i+(checked?1:0))/n*100).toFixed(1)}%"></i></div>
+  <article class="card">
+    <div class="row" style="justify-content:space-between"><span class="label">FL-${q.ch} · ${esc(CH[q.ch].name)}</span>${quiz.flags[quiz.i]?'<span class="pill" style="background:var(--flag-soft);color:var(--flag)">FLAGGED</span>':''}</div>
+    <p class="qtext">${esc(q.q)}</p>${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}${q.q2?`<p class="qtext">${esc(q.q2)}</p>`:''}
+    <div class="opts" role="group" aria-label="Answer options">${opts}</div>
+    ${feedback}
+    <div class="row">${actions}</div>
+    ${confirmBox}
+    <p class="muted" style="font-size:12.5px">Keys: 1–4 or A–D to choose${mock?', ← → to move':', Enter to check and continue'}.</p>
+  </article>${nav}`;
+}
+
+function resultHTML(){
+  const n = quiz.items.length, mock = quiz.mode==='mock';
+  const rows = quiz.items.map((it,i)=>{ const q=BY_ID[it.id]; const p=quiz.picks[i]; const ok = p!==undefined && it.order[p]===0; return {q, p, it, ok, i} });
+  const score = rows.filter(r=>r.ok).length;
+  const pct = Math.round(score/n*100); const pass = mock ? score>=26 : pct>=65;
+  const byCh = {}; rows.forEach(r=>{ const c=r.q.ch; byCh[c]=byCh[c]||[0,0]; byCh[c][1]++; if(r.ok) byCh[c][0]++ });
+  const wrong = rows.filter(r=>!r.ok);
+  const list = wrong.map(r=>`<div class="item"><span class="label">Q${r.i+1} · FL-${r.q.ch}</span><p style="font-weight:500">${esc(r.q.q)}${r.q.q2?' '+esc(r.q.q2):''}</p>${r.q.code?`<pre class="code">${esc(r.q.code)}</pre>`:''}
+    <p class="ans">Your answer: <span class="bad">${r.p===undefined?'(no answer)':esc(r.q.o[r.it.order[r.p]])}</span><br>Correct: <span class="good">${esc(r.q.o[0])}</span></p>
+    <div class="why">${esc(r.q.why)}</div></div>`).join('');
+  return `
+  <div class="qtop"><div><div class="label">${esc(quiz.title)}</div><h1 style="margin-top:4px">Results</h1></div><button class="btn" data-act="home">Back to start</button></div>
+  <section class="panel"><div class="score"><span class="big">${score}<span class="muted" style="font-size:26px">/${n}</span></span>
+    <div><span class="pill ${pass?'pass':'fail'}" style="font-size:14px">${pass?'PASS':'BELOW PASS MARK'}</span>
+    <p class="muted" style="margin-top:6px">${pct}% · ${mock?'pass mark is 26/40':'65% is the exam pass mark'}</p></div></div>
+    <div class="bych" style="margin-top:16px">${Object.keys(byCh).sort().map(c=>`<div><span>FL-${c} ${esc(CH[c].name)}</span><span class="mono" style="text-align:right">${byCh[c][0]}/${byCh[c][1]}</span></div>`).join('')}</div>
+    <div class="row" style="margin-top:16px">${mock?'<button class="btn primary" data-act="mock">New mock exam</button>':''}${mistakes().length?`<button class="btn" data-act="mistakes">Redo all mistakes (${mistakes().length})</button>`:''}</div>
+  </section>
+  <section style="display:flex;flex-direction:column;gap:12px"><h2>${wrong.length?`Review ${wrong.length} missed question${wrong.length>1?'s':''}`:'No mistakes. Well done.'}</h2><div class="rev">${list}</div></section>`;
+}
+
+app.addEventListener('click', e=>{
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const a = b.dataset.act;
+  if(a==='ch') startChapter(b.dataset.ch);
+  else if(a==='mixed') startMixed();
+  else if(a==='mistakes') startMistakes();
+  else if(a==='mock') startMock();
+  else if(a==='home') home();
+  else if(a==='pick') pick(+b.dataset.k);
+  else if(a==='check') check();
+  else if(a==='next') go(quiz.i+1);
+  else if(a==='prev') go(quiz.i-1);
+  else if(a==='goto') go(+b.dataset.i);
+  else if(a==='flag'){ quiz.flags[quiz.i]=!quiz.flags[quiz.i]; render() }
+  else if(a==='finish') finish();
+  else if(a==='submit'){ confirming=true; render() }
+  else if(a==='confirm') finish();
+  else if(a==='cancel'){ confirming=false; render() }
+});
+app.addEventListener('change', e=>{ if(e.target.id==='extra'){ extraTime=e.target.checked; try{localStorage.setItem(KEY+'-extra', extraTime?'1':'0')}catch(err){} } });
+document.addEventListener('keydown', e=>{
+  if(view!=='quiz' || !quiz || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase(); const map={'1':0,'2':1,'3':2,'4':3,'a':0,'b':1,'c':2,'d':3};
+  if(k in map){ pick(map[k]); return }
+  if(quiz.mode==='mock'){ if(e.key==='ArrowRight') go(quiz.i+1); if(e.key==='ArrowLeft') go(quiz.i-1); return }
+  if(e.key==='Enter'){ e.preventDefault(); if(!quiz.checked[quiz.i]) check(); else if(quiz.i<quiz.items.length-1) go(quiz.i+1); else finish() }
+});
+render();
+</script>
+
+<script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+</body>
+</html>
